@@ -51,9 +51,10 @@ func (b *Bot) Start(ctx context.Context) error {
 	return b.bot.Start(ctx)
 }
 
+// Stop does nothing: cancelling Start's ctx ends polling and makes Start return.
+// telegram.Bot.Close is not a cleanup method. It calls the Bot API "close"
+// method, which fails with 429 for the first 10 minutes after launch, and it
+// detaches the client that running handlers still use.
 func (b *Bot) Stop(ctx context.Context) error {
-	if b.disabled {
-		return nil
-	}
-	return b.bot.Close(ctx)
+	return nil
 }
