@@ -251,6 +251,9 @@ Template changes after the stdx migration:
   request; see `trust_request_id` under HTTP Server Limits. A browser on
   another origin reads the header only if `UseCORS` also sets
   `cors.WithExposeHeaders`.
+- The access log no longer records the query string, which can carry tokens and
+  personal data. Remove `logger.WithoutQuery()` in `internal/pkg/httpsrv` to
+  log it again, or name the parameters to keep with `logger.WithQueryKeys`.
 - `internal/pkg/httpsrv` sets read and idle timeouts, a request body cap and
   trusted proxies from `httpsrv.Options` (see HTTP Server Limits), and
   `NewServer(name, addr, opts)` takes it as a third argument.

@@ -227,7 +227,7 @@ func TestServerAssignsRequestID(t *testing.T) {
 		if !ok {
 			t.Fatalf("engine %T does not support in-process test requests", engine)
 		}
-		req := httptest.NewRequest(http.MethodGet, "http://example.com/missing", nil)
+		req := httptest.NewRequest(http.MethodGet, "http://example.com/missing?token=secret", nil)
 		req.Header.Set(requestid.DefaultHeader, id)
 		resp, err := tr.Do(req)
 		if err != nil {
@@ -255,6 +255,9 @@ func TestServerAssignsRequestID(t *testing.T) {
 	entries, _ := buf.History(0, 8, log.LevelDebug)
 	for _, entry := range entries {
 		if entry.Message == "/missing" && entry.Attrs["request_id"] == generated {
+			if query, ok := entry.Attrs["query"]; ok {
+				t.Errorf("access log carries query %q, want it left out", query)
+			}
 			return
 		}
 	}
