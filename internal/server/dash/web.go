@@ -121,11 +121,12 @@ func (w *Web) Start(ctx context.Context) error {
 }
 
 func (w *Web) Stop(ctx context.Context) error {
-	var closeErr error
-	if w.fileServer != nil {
-		closeErr = w.fileServer.Close()
+	// Uploads still draining need the file server's token cache.
+	stopErr := w.engine.Stop(ctx)
+	if w.fileServer == nil {
+		return stopErr
 	}
-	return errors.Join(w.engine.Stop(ctx), closeErr)
+	return errors.Join(stopErr, w.fileServer.Close())
 }
 
 func (w *Web) withPermission(resource string) httpx.Middleware {

@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-sphere/httpx"
 	dashv1 "github.com/go-sphere/sphere-telegram-layout/api/dash/v1"
 	"github.com/go-sphere/sphere-telegram-layout/api/entpb"
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/dao"
@@ -1059,3 +1060,41 @@ func (p *prefixStripStorage) DownloadFile(context.Context, string) (storage.Down
 func (p *prefixStripStorage) DeleteFile(context.Context, string) error             { return nil }
 func (p *prefixStripStorage) MoveFile(context.Context, string, string, bool) error { return nil }
 func (p *prefixStripStorage) CopyFile(context.Context, string, string, bool) error { return nil }
+
+// stopHookEngine calls onStop when the server starts draining.
+type stopHookEngine struct {
+	httpx.Engine
+	onStop func()
+}
+
+func (e *stopHookEngine) Stop(ctx context.Context) error {
+	e.onStop()
+	return e.Engine.Stop(ctx)
+}
+
+func TestWebStopKeepsFileServerOpenWhileDraining(t *testing.T) {
+	fileServer, err := spherefile.NewLocalFileService(spherefile.LocalFileServiceConfig{
+		RootDir:    t.TempDir(),
+		PublicBase: "http://localhost/files",
+	})
+	if err != nil {
+		t.Fatalf("create test storage: %v", err)
+	}
+	web := NewWebServer(Config{AuthJWT: "a", RefreshJWT: "b"}, fileServer, nil)
+	authorize := func() error {
+		_, err := fileServer.GenerateUploadAuth(t.Context(), storage.UploadAuthRequest{FileName: "a.txt"})
+		return err
+	}
+	var draining error
+	web.engine = &stopHookEngine{Engine: web.engine, onStop: func() { draining = authorize() }}
+
+	if err := web.Stop(t.Context()); err != nil {
+		t.Fatalf("Stop() error = %v", err)
+	}
+	if draining != nil {
+		t.Errorf("upload authorization while draining: %v", draining)
+	}
+	if err := authorize(); err == nil {
+		t.Error("the file server is still open after Stop")
+	}
+}
