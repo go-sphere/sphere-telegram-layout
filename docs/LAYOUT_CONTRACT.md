@@ -19,12 +19,12 @@ placeholder directories.
 - `internal/server/<transport>`: transport construction and route registration.
 - `internal/config`: configuration loading and provider fields.
 - `internal/pkg`: project-local adapters and infrastructure.
-- `cmd/app`: application assembly; Wire output is generated.
+- `cmd/app`: application assembly; Silk (`wire_gen.go`, Wire-compatible DI) output is generated.
 - `cmd/tools`: project-local generation or documentation tools.
-- `swagger/**`, Ent clients, mapping helpers, and Wire output: generated code.
+- `swagger/**`, Ent clients, mapping helpers, and Silk (`wire_gen.go`) output: generated code.
 
 Proto is the API source of truth. Constructor or provider changes must be
-followed by Wire generation. Ent schema changes must be followed by Ent, Proto,
+followed by Silk generation (`make gen/wire`). Ent schema changes must be followed by Ent, Proto,
 mapping, and documentation generation. Make targets are the public development
 workflow and must not silently point at missing scripts.
 
@@ -96,7 +96,7 @@ base is confirmed, create the version-1 lock and follow the normal update flow.
 
 - Keep README capabilities and `make help` output accurate.
 - Keep `.sphere/layout.json` ownership patterns non-overlapping.
-- Regenerate all derived outputs after schema, Proto, or Wire changes.
+- Regenerate all derived outputs after schema, Proto, or Silk/DI changes.
 - Pin generator versions only in `codegen.versions`; after Proto changes or a
   version bump, refresh `codegen.sha256` with `make codegen-baseline`.
 - Run `make check` and `make build` from a clean checkout.

@@ -1,6 +1,6 @@
 module github.com/go-sphere/sphere-telegram-layout
 
-go 1.26.8
+go 1.27.5
 
 require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
@@ -21,9 +21,9 @@ require (
 	github.com/go-telegram/bot v1.27.0
 	github.com/go-viper/mapstructure/v2 v2.5.0
 	github.com/google/uuid v1.6.0
-	github.com/google/wire v0.7.0
 	github.com/spf13/cobra v1.10.2
 	github.com/swaggo/swag v1.16.6
+	github.com/wireinject/silk v0.1.0
 	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba
 	golang.org/x/sync v0.25.0
 	google.golang.org/genproto/googleapis/api v0.0.0-20260918162117-cecb64721679

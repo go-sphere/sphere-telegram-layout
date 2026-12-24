@@ -11,7 +11,7 @@ import (
 	"github.com/go-sphere/sphere/server/service/file"
 	"github.com/go-sphere/sphere/storage"
 	"github.com/go-sphere/sphere/storage/fileserver"
-	"github.com/google/wire"
+	wire "github.com/wireinject/silk"
 )
 
 var cacheSet = wire.NewSet(

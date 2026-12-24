@@ -43,7 +43,7 @@ include codegen.versions
 # ---------- Go Tools ----------
 BUF_CLI         ?= buf
 SWAG_CLI        ?= swag
-WIRE_CLI        ?= wire
+SILK_CLI        ?= silk
 SPHERE_CLI      ?= sphere-cli
 GOLANGCI_LINT   ?= golangci-lint
 INTERNAL_TOOLS  ?= $(GO) run -tags spheretools
@@ -78,7 +78,7 @@ clean: ## Clean gen code and build files
 	rm -rf ./internal/pkg/render/entmap/*
 
 gen/wire: ## Generate wire code
-	cd cmd/app/ && $(WIRE_CLI) gen
+	cd cmd/app/ && $(SILK_CLI) gen
 
 gen/conf: ## Generate example config; write config.json only if missing
 	$(INTERNAL_TOOLS) ./cmd/tools/config gen --output config_gen.json
@@ -198,7 +198,7 @@ check: ## Run dependency, lint, and test checks
 
 # ---------- Install Tools ----------
 install: ## Install pinned development tools (versions in codegen.versions)
-	$(GO_INSTALL) github.com/wireinject/wire/cmd/wire@$(WIRE_VERSION)
+	$(GO_INSTALL) github.com/wireinject/silk/cmd/silk@$(SILK_VERSION)
 	$(GO_INSTALL) github.com/swaggo/swag/cmd/swag@$(SWAG_VERSION)
 	$(GO_INSTALL) github.com/bufbuild/buf/cmd/buf@$(BUF_VERSION)
 	$(GO_INSTALL) github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION)

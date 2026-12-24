@@ -3,7 +3,7 @@ package server
 import (
 	"github.com/go-sphere/sphere-telegram-layout/internal/server/bot"
 	"github.com/go-sphere/sphere-telegram-layout/internal/server/dash"
-	"github.com/google/wire"
+	wire "github.com/wireinject/silk"
 )
 
 var ProviderSet = wire.NewSet(
