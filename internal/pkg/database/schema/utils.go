@@ -6,7 +6,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/mixin"
-	"github.com/go-sphere/entc-extensions/entproto"
+	entproto "github.com/go-sphere/entc-extensions/entproto/annotation"
 )
 
 func TimestampDefaultFunc() int64 {

@@ -14,7 +14,7 @@ eb6f7b177249b7989e9b92359a791ea4fe65c51ce9ac9f11005fde2a205d5860  api/dash/v1/ke
 75d81da459af957e7dbd641e2cce654e985323723537a40679112e59841fe9d3  api/dash/v1/keyvaluestore.sphere.pb.go
 9223271ad1a5537a24336cb953338fe90b40062e688bc3a0d8059107b404fcc0  api/dash/v1/system.pb.go
 b3768dd0288df25cbb6bab0f24a23adc8053cf18641fb033b27c9605a10112da  api/dash/v1/system.sphere.pb.go
-c4857a148d23b6cd7ef0c4c1e2d42b21062c8e5e92cdaa24629429b26268929f  api/entpb/entpb.pb.go
+81581e0e17688329e2f001e0bbb8f108a7c9a5aca11512e6a5995db37bb7a653  api/entpb/entpb.pb.go
 b182044247eefa51ec8b5695b8ab06546e4ebc641dde0da15988a6fe836f5cdd  api/shared/v1/storage.pb.go
 fa278fd76aa0123753e8a834ad65aa4c283a9f1d8e1ecb2a1378d462e90511b3  api/shared/v1/storage.sphere.pb.go
 13be24f70f92fbcacdae6e7d57cf8ccef437fa4172cc897969611c56a6e8f241  api/shared/v1/test.errors.pb.go

@@ -5,7 +5,7 @@ import (
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
 	"entgo.io/ent/schema/index"
-	"github.com/go-sphere/entc-extensions/entproto"
+	entproto "github.com/go-sphere/entc-extensions/entproto/annotation"
 	"github.com/go-sphere/sphere/utils/idgenerator"
 )
 
@@ -21,7 +21,7 @@ func (Admin) Fields() []ent.Field {
 		field.String("nickname").Annotations(entproto.Field(3)).Default("").Comment("昵称"),
 		field.String("avatar").Annotations(entproto.Field(4)).Default("").Comment("头像"),
 		field.String("password").Annotations(entproto.Field(5)).Comment("密码").Sensitive(),
-		field.Strings("roles").Annotations(entproto.Field(6)).Default([]string{}).Comment("权限").Sensitive(),
+		field.Strings("roles").Annotations(entproto.Field(6)).Default([]string{}).Comment("权限"),
 		times[0], times[1],
 	}
 }

@@ -23,7 +23,6 @@ func main() {
 		ProtoFile:        "./api/entpb/entpb.pb.go",
 		ConvPackage:      "entmap",
 		ProtoPackagePath: path.Join(info.Main.Path, "/api/entpb"),
-		ProtoAlias:       "entpb",
 		OutDir:           "./internal/pkg/render/entmap",
 	}
 	if err := entconv.GenerateConverterFile(opts); err != nil {

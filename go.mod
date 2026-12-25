@@ -8,9 +8,7 @@ require (
 	entgo.io/ent v0.14.6
 	github.com/go-sphere/binding v0.1.0-rc.1
 	github.com/go-sphere/confstore v0.1.0-rc.1
-	github.com/go-sphere/entc-extensions/entconv v0.0.6
-	github.com/go-sphere/entc-extensions/entcrud v0.0.6
-	github.com/go-sphere/entc-extensions/entproto v0.0.6
+	github.com/go-sphere/entc-extensions v0.1.0-rc.1
 	github.com/go-sphere/errors v0.1.0-rc.1
 	github.com/go-sphere/httpx v0.1.0-rc.1
 	github.com/go-sphere/httpx/stdx v0.1.0-rc.1
@@ -60,12 +58,9 @@ require (
 	github.com/go-playground/form/v4 v4.5.1 // indirect
 	github.com/go-sphere/jsoncompressor v0.1.0-rc.1 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
-	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
 	github.com/hashicorp/hcl/v2 v2.25.0 // indirect
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect
-	github.com/jhump/protoreflect v1.18.1 // indirect
-	github.com/jhump/protoreflect/v2 v2.0.0-beta.2 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect

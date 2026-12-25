@@ -4,7 +4,7 @@ import (
 	"entgo.io/ent"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/field"
-	"github.com/go-sphere/entc-extensions/entproto"
+	entproto "github.com/go-sphere/entc-extensions/entproto/annotation"
 )
 
 type KeyValueStore struct {
