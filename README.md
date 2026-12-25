@@ -233,8 +233,8 @@ Changes in the sphere v0.1.0 sync:
   custom task whose `Stop` waits for a `Start` that only watches its context
   would wait until the shutdown timeout: let `Stop` end `Start` itself, or return
   without waiting. A task that fails now runs the same shutdown as a signal.
-- `local.public_base` must be an absolute http(s) URL; a relative one fails at
-  startup. An upload whose body breaks off answers 400 instead of 500.
+- `local.public_base` must be an absolute http(s) URL, or a path such as `/files`
+  when pages load files from the same origin; anything else fails at startup. An upload whose body breaks off answers 400 instead of 500.
 - `POST /api/cache/reset` calls `DelAll`, which `cache/redis` now refuses with
   `cache.ErrNotSupported` because it cleared the whole database. A project that
   replaced the in-memory cache with Redis should wrap it in `cache/nscache`.
