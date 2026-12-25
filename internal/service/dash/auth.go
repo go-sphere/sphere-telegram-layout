@@ -136,6 +136,7 @@ func (s *Service) LoginWithPassword(ctx context.Context, request *dashv1.LoginWi
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresAt:    token.ExpiresAt,
+		Permissions:  s.permissionsOf(token.Admin.Roles),
 	}, nil
 }
 
@@ -224,5 +225,6 @@ func (s *Service) RefreshToken(ctx context.Context, request *dashv1.RefreshToken
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
 		ExpiresAt:    token.ExpiresAt,
+		Permissions:  s.permissionsOf(token.Admin.Roles),
 	}, nil
 }

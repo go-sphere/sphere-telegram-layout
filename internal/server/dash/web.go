@@ -75,13 +75,12 @@ func (w *Web) Start(ctx context.Context) error {
 	// 1. 不设置 `embed_dash` 编译选项，使用默认的静态资源, 在配置中设置静态资源的绝对路径
 	// 2. 设置 `embed_dash` 编译选项，使用内置的静态资源, 静态资源位置在 `assets/dash/dashboard` 目录下
 	// 3. 由使用其他服务反代，设置API允许其跨域访问, 其中w.config.DashCors是一个配置项，用于配置允许跨域访问的域名,例如：https://dash.example.com
-	w.RegisterDashStatic(w.engine.Group("/dash"))
+	w.RegisterDashStatic(w.engine.Group("/dash", cacheStatic))
 
 	api := w.engine.Group("/")
 	needAuthRoute := api.Group("/", authMiddleware)
-	w.service.Init(jwtAuthorizer, jwtRefresher)
-
 	initDefaultRolesACL(w.acl)
+	w.service.Init(jwtAuthorizer, jwtRefresher, w.acl)
 
 	sharedv1.RegisterTestServiceHTTPServer(needAuthRoute, w.sharedSvc)
 
@@ -134,11 +133,9 @@ func (w *Web) withPermission(resource string) httpx.Middleware {
 }
 
 func initDefaultRolesACL(acl *acl.ACL) {
-	roles := []string{
-		dash.PermissionAdmin,
-	}
-	for _, r := range roles {
-		acl.Allow(dash.PermissionAll, r)
-		acl.Allow(r, r)
+	// Each permission has a role of the same name; the role "all" has them all.
+	for _, permission := range dash.Permissions() {
+		acl.Allow(dash.PermissionAll, permission)
+		acl.Allow(permission, permission)
 	}
 }

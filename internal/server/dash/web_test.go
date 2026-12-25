@@ -57,6 +57,10 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 		if tokens.AccessToken == "" || tokens.RefreshToken == "" {
 			t.Fatalf("expected non-empty access_token and refresh_token, body=%s", body)
 		}
+		// The default admin has the role "all", which grants every permission.
+		if want := servicedash.Permissions(); !slices.Equal(tokens.Permissions, want) {
+			t.Fatalf("login permissions = %v, want %v", tokens.Permissions, want)
+		}
 	})
 
 	t.Run("wrong credentials should not return token", func(t *testing.T) {
@@ -97,6 +101,9 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 		refreshed := parseAuthTokens(t, refreshBody)
 		if refreshed.AccessToken == "" || refreshed.RefreshToken == "" {
 			t.Fatalf("expected refreshed tokens, body=%s", refreshBody)
+		}
+		if !slices.Equal(refreshed.Permissions, tokens.Permissions) {
+			t.Fatalf("refresh permissions = %v, want %v", refreshed.Permissions, tokens.Permissions)
 		}
 		if refreshed.AccessToken == tokens.AccessToken || refreshed.RefreshToken == tokens.RefreshToken {
 			t.Fatalf("refresh did not rotate tokens, body=%s", refreshBody)
@@ -215,6 +222,10 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 			}
 		}
 
+		if got := loginTokens(t, baseURL, "other", "Other#123").Permissions; len(got) != 0 {
+			t.Fatalf("permissions without a role = %v, want none", got)
+		}
+
 		// Updating another admin's roles succeeds and takes effect on subsequent login.
 		status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/admin/update", map[string]any{
 			"admin": map[string]any{
@@ -240,6 +251,9 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 			t.Fatalf("other admin roles = %v, want [%s]", updatedOther.Data.Admin.Roles, servicedash.PermissionAdmin)
 		}
 		otherTokens := loginTokens(t, baseURL, "other", "Other#123")
+		if want := []string{servicedash.PermissionAdmin}; !slices.Equal(otherTokens.Permissions, want) {
+			t.Fatalf("promoted admin permissions = %v, want %v", otherTokens.Permissions, want)
+		}
 		if status, body := doJSONRequest(t, http.MethodGet, baseURL+"/api/admin/list", nil, map[string]string{
 			"Authorization": "Bearer " + otherTokens.AccessToken,
 		}); status != http.StatusOK {
@@ -813,6 +827,8 @@ type authTokenData struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
 	ExpiresAt    int64  `json:"expires_at"`
+
+	Permissions []string `json:"permissions"`
 }
 
 func parseAuthTokens(t *testing.T, body string) authTokenData {

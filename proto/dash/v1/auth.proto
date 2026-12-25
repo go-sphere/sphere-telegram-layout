@@ -48,6 +48,9 @@ message LoginWithPasswordResponse {
   string access_token = 1;
   string refresh_token = 2;
   int64 expires_at = 3;
+  // What the roles in access_token allow, for a client that decides what to
+  // show. The server checks every request by itself.
+  repeated string permissions = 4;
 }
 
 message RefreshTokenRequest {
@@ -58,6 +61,8 @@ message RefreshTokenResponse {
   string access_token = 1;
   string refresh_token = 2;
   int64 expires_at = 3;
+  // The same as in LoginWithPasswordResponse, for the new access_token.
+  repeated string permissions = 4;
 }
 
 message LogoutRequest {

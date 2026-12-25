@@ -72,6 +72,11 @@ which reads the same log, under `apps/dash/src` in the dashboard, and their two
 entries in `routes.tsx`. `make deploy` embeds the dashboard when it has been built, and
 `make build/docker` takes `GO_TAGS` as well.
 
+Login and refresh tell the dashboard what the user may do. Add a new permission to
+`Permissions` in `internal/service/dash/service.go`, and to `Permission` in the
+dashboard's `acl.ts`. Browsers keep the files under `/dash/assets/` for good, since
+Vite gives them a new name when they change; other files there are not cached.
+
 ## Telegram Bot Example
 
 The bot transport is wired in `internal/server/bot` and its handlers in
