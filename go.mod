@@ -6,17 +6,17 @@ require (
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
 	buf.build/go/protovalidate v1.4.0
 	entgo.io/ent v0.14.6
-	github.com/go-sphere/binding v0.0.5
-	github.com/go-sphere/confstore v0.0.6
+	github.com/go-sphere/binding v0.1.0-rc.1
+	github.com/go-sphere/confstore v0.1.0-rc.1
 	github.com/go-sphere/entc-extensions/entconv v0.0.6
 	github.com/go-sphere/entc-extensions/entcrud v0.0.6
 	github.com/go-sphere/entc-extensions/entproto v0.0.6
-	github.com/go-sphere/errors v0.0.3
-	github.com/go-sphere/httpx v0.0.7
-	github.com/go-sphere/httpx/stdx v0.0.7
-	github.com/go-sphere/options v0.0.2
-	github.com/go-sphere/sphere v0.0.8
-	github.com/go-sphere/telegram-bot v0.0.4
+	github.com/go-sphere/errors v0.1.0-rc.1
+	github.com/go-sphere/httpx v0.1.0-rc.1
+	github.com/go-sphere/httpx/stdx v0.1.0-rc.1
+	github.com/go-sphere/options v0.1.0-rc.1
+	github.com/go-sphere/sphere v0.1.0-rc.1
+	github.com/go-sphere/telegram-bot v0.1.0-rc.1
 	github.com/go-sql-driver/mysql v1.10.1
 	github.com/go-telegram/bot v1.27.0
 	github.com/go-viper/mapstructure/v2 v2.5.0
@@ -58,7 +58,7 @@ require (
 	github.com/go-openapi/swag/typeutils v0.29.2 // indirect
 	github.com/go-openapi/swag/yamlutils v0.29.2 // indirect
 	github.com/go-playground/form/v4 v4.5.1 // indirect
-	github.com/go-sphere/jsoncompressor v0.0.5 // indirect
+	github.com/go-sphere/jsoncompressor v0.1.0-rc.1 // indirect
 	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
 	github.com/google/go-cmp v0.7.0 // indirect
@@ -81,7 +81,6 @@ require (
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.uber.org/zap v1.28.0 // indirect
-	go.uber.org/zap/exp v0.3.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/mod v0.43.0 // indirect
