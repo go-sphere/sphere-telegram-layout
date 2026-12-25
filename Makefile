@@ -52,7 +52,7 @@ INTERNAL_TOOLS  ?= $(GO) run -tags spheretools
 .PHONY: \
 	build build/all clean \
 	codegen-check codegen-baseline codegen-verify \
-	gen/wire gen/conf gen/db gen/deps gen/proto gen/docs gen/all gen/dts\
+	gen/wire gen/conf gen/db gen/deps gen/proto gen/docs gen/all\
 	build/assets build/docker build/multi-docker \
 	run run/race deploy deps-update tidy test lint fmt check \
 	install init help
@@ -122,12 +122,6 @@ codegen-verify: ## Regenerate api/** with pinned plugins; check idempotency and 
 	./scripts/verify-codegen.sh
 
 # ---------- Assets Tools ----------
-gen/dts: gen/docs ## Generate swagger typescript docs
-	cd scripts/swagger-typescript-api-gen && npm run gen
-ifneq ($(wildcard $(DASH_DIR)),)
-	cd $(DASH_DIR) && pnpm gen:api "$(CURDIR)/swagger/dash/Dash_swagger.json"
-endif
-
 build/assets: ## Build assets
 ifneq ($(wildcard $(DASH_DIR)),)
 	mkdir -p $(DASH_DIST)
