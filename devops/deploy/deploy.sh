@@ -110,6 +110,11 @@ build_app() {
         log_error "Failed to build assets."
     fi
 
+    # make build/assets skips the dashboard when its repository is not there.
+    if [[ -f ./assets/dash/dashboard/dist/index.html ]]; then
+        export GO_TAGS="${GO_TAGS:-embed_dash}"
+    fi
+
     log_info "Building binary for linux/${REMOTE_ARCH}..."
     if ! make "build/linux/${REMOTE_ARCH}"; then
         log_error "Failed to build binary."

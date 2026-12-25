@@ -54,6 +54,24 @@ Sphere build tool. Usage: make [target]
 
 The template should remain usable with standard commands as well. `make` is a convenience layer over Go, Buf, Silk, Swag, Docker, and shell scripts.
 
+## Dashboard Frontend
+
+[sphere-dashboard](https://github.com/go-sphere/sphere-dashboard) is the frontend
+for the `dash.v1` API. Clone it beside this project as `../sphere-dashboard`, or
+set `DASH_DIR`:
+
+```shell
+make gen/dts                      # regenerate its API client from the proto files
+make build/assets                 # build it and copy it into assets/dash/dashboard/dist
+make build GO_TAGS=embed_dash     # embed it in the binary, served at /dash/
+```
+
+Without the tag `/dash/` serves only the directory in `dash.http.static`. This
+template has no log service: first delete `features/logs` and `features/overview`,
+which reads the same log, under `apps/dash/src` in the dashboard, and their two
+entries in `routes.tsx`. `make deploy` embeds the dashboard when it has been built, and
+`make build/docker` takes `GO_TAGS` as well.
+
 ## Telegram Bot Example
 
 The bot transport is wired in `internal/server/bot` and its handlers in
@@ -270,6 +288,9 @@ Changes in the sphere v0.0.7 sync:
 
 Template changes after the stdx migration:
 
+- `make gen/dts` and `make build/assets` expect the layout of `sphere-dashboard`
+  in `DASH_DIR`; see Dashboard Frontend. For another frontend, change those two
+  targets.
 - `httpsrv.NewServer` registers sphere's standard engine middleware with
   `stack.Apply` (`server/middleware/stack`): request ID, access log, panic
   recovery, in that order. Every response now carries `X-Request-ID`, and

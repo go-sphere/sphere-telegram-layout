@@ -2,6 +2,8 @@ FROM golang:1.27 AS builder
 WORKDIR /app
 
 ARG BUILD_VERSION
+# embed_dash embeds the dashboard `make build/assets` copied into assets/dash.
+ARG GO_TAGS
 ARG TARGETOS=linux
 ARG TARGETARCH=amd64
 ENV BUILD_VERSION=${BUILD_VERSION}

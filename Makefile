@@ -25,6 +25,7 @@ DOCKER_FILE     ?= cmd/app/Dockerfile
 
 # ---------- Dashboard Config ----------
 DASH_DIR        ?= ../sphere-dashboard
+DASH_BUILD      ?= $(DASH_DIR)/apps/dash/dist
 DASH_DIST       ?= assets/dash/dashboard/dist
 
 # ---------- Go Build Config ----------
@@ -124,9 +125,7 @@ codegen-verify: ## Regenerate api/** with pinned plugins; check idempotency and 
 gen/dts: gen/docs ## Generate swagger typescript docs
 	cd scripts/swagger-typescript-api-gen && npm run gen
 ifneq ($(wildcard $(DASH_DIR)),)
-	mkdir -p $(DASH_DIR)/src/api/swagger
-	rm -rf $(DASH_DIR)/src/api/swagger/*
-	cp -r swagger/dash/typescript/* $(DASH_DIR)/src/api/swagger
+	cd $(DASH_DIR) && pnpm gen:api "$(CURDIR)/swagger/dash/Dash_swagger.json"
 endif
 
 build/assets: ## Build assets
@@ -134,7 +133,7 @@ ifneq ($(wildcard $(DASH_DIR)),)
 	mkdir -p $(DASH_DIST)
 	cd $(DASH_DIR) && pnpm build
 	rm -rf $(DASH_DIST)/*
-	cp -r $(DASH_DIR)/dist/* $(DASH_DIST)
+	cp -r $(DASH_BUILD)/* $(DASH_DIST)
 else
 	@echo "Skipping dash build - DASH_DIR does not exist"
 endif
@@ -146,8 +145,8 @@ build/docker: ## Build docker image
 		. \
 		-f $(DOCKER_FILE) \
 		--provenance=false \
-		--build-arg \
-		BUILD_VERSION=$(BUILD_VER)
+		--build-arg BUILD_VERSION=$(BUILD_VER) \
+		--build-arg GO_TAGS=$(GO_TAGS)
 
 build/multi-docker: ## Build multi-arch docker image
 	docker buildx build \
@@ -157,7 +156,8 @@ build/multi-docker: ## Build multi-arch docker image
 		-f $(DOCKER_FILE) \
 		--push \
 		--provenance=false \
-		--build-arg BUILD_VERSION=$(BUILD_VER)
+		--build-arg BUILD_VERSION=$(BUILD_VER) \
+		--build-arg GO_TAGS=$(GO_TAGS)
 
 # ---------- Tools ----------
 run: ## Run the application
