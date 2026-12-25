@@ -77,7 +77,7 @@ clean: ## Clean gen code and build files
 	rm -rf ./internal/pkg/render/entbind/*
 	rm -rf ./internal/pkg/render/entmap/*
 
-gen/wire: ## Generate wire code
+gen/wire: ## Generate dependency injection code with Silk
 	cd cmd/app/ && $(SILK_CLI) gen
 
 gen/conf: ## Generate example config; write config.json only if missing
@@ -107,7 +107,7 @@ gen/docs: gen/proto ## Generate swagger docs
 		-g docs/docs.dash.go \
 		--parseDependency
 
-gen/all: clean gen/docs gen/wire fmt ## Generate all code (ent, docs, wire)
+gen/all: clean gen/docs gen/wire fmt ## Generate all code (ent, docs, silk)
 	$(MAKE) tidy
 
 # Generated api/** is gitignored; codegen.sha256 is its tracked digest baseline.
