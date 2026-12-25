@@ -70,13 +70,21 @@ The dashboard generates its API client itself. After a change of the proto files
 
 Without the tag `/dash/` serves only the directory in `dash.http.static`. This
 template has no log service: first delete `features/logs` and `features/overview`,
-which reads the same log, under `apps/dash/src` in the dashboard, and their two
-entries in `routes.tsx`. `make deploy` embeds the dashboard when it has been built, and
+which reads the same log, their two entries in `routes.tsx`, and `"logs"` in
+`acl.ts`, all under `apps/dash/src` in the dashboard. `make deploy` embeds the dashboard when it has been built, and
 `make build/docker` takes `GO_TAGS` as well.
 
-Login and refresh tell the dashboard what the user may do. Add a new permission to
-`Permissions` in `internal/service/dash/service.go`, and to `Permission` in the
-dashboard's `acl.ts`. Browsers keep the files under `/dash/assets/` for good, since
+Every management service has a permission of its own, and `Roles` in
+`internal/service/dash/service.go` says which role grants which: `all` and `admin` grant
+everything, and `editor` is an example that opens only the key values. For a new service, add
+its permission to `Permissions` and `Roles`, require it for the routes in
+`internal/server/dash/web.go`, and add it to `Permission` in the dashboard's `acl.ts`.
+Login and refresh tell the dashboard what the user may do.
+
+`AccountService` (own profile and password), the user's own sessions and the upload need
+only a login. Changing one's password needs the current one and ends all other sessions.
+
+Browsers keep the files under `/dash/assets/` for good, since
 Vite gives them a new name when they change; other files there are not cached.
 
 ## Telegram Bot Example
@@ -295,6 +303,13 @@ Changes in the sphere v0.0.7 sync:
 
 Template changes after the stdx migration:
 
+- The dashboard has a permission per service: `PermissionAdmins`, `PermissionSystem` and
+  `PermissionKeyValues` replace `PermissionAdmin`, and the roles are `RoleAll`,
+  `RoleAdmin` and `RoleEditor` in `Roles`. The names `all` and `admin` in the database stay
+  valid and grant the same as before.
+- New `AccountService` under `/api/account`. It, `AdminSessionService` and
+  `StorageService` need a login but no permission: before, the last two needed `admin`, so
+  now every admin can upload files.
 - `make gen/dts` and `scripts/swagger-typescript-api-gen` are gone: a frontend
   generates its own client from `swagger/`, which `make gen/docs` writes.
 - `make build/assets` expects the layout of `sphere-dashboard` in `DASH_DIR`; see

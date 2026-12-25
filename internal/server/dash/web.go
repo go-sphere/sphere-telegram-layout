@@ -107,14 +107,30 @@ func (w *Web) Start(ctx context.Context) error {
 	)
 	dashv1.RegisterAuthServiceHTTPServer(authRoute, w.service)
 
-	// Every management service requires the admin permission; a signed
-	// token alone (e.g. an admin created with no roles) is not enough.
-	adminRoute := needAuthRoute.Group("/", w.withPermission(dash.PermissionAdmin))
-	sharedv1.RegisterStorageServiceHTTPServer(adminRoute, w.sharedSvc)
-	dashv1.RegisterAdminServiceHTTPServer(adminRoute, w.service)
-	dashv1.RegisterAdminSessionServiceHTTPServer(adminRoute, w.service)
-	dashv1.RegisterSystemServiceHTTPServer(adminRoute, w.service)
-	dashv1.RegisterKeyValueStoreServiceHTTPServer(adminRoute, w.service)
+	// What every admin may do, also one without roles: their own account and
+	// sessions, and uploads, which an avatar needs.
+	accountRoute := needAuthRoute.Group("/", NewSessionMetaData())
+	accountRoute.Use(
+		selector.NewSelectorMiddleware(
+			selector.MatchFunc(
+				httpz.MatchOperation(
+					accountRoute.BasePath(),
+					dashv1.EndpointsAccountService[:],
+					dashv1.OperationAccountServiceChangePassword,
+				),
+			),
+			ratelimiter.NewRateLimiterByClientIP(time.Second, 5, time.Hour),
+		)...,
+	)
+	dashv1.RegisterAccountServiceHTTPServer(accountRoute, w.service)
+	dashv1.RegisterAdminSessionServiceHTTPServer(needAuthRoute, w.service)
+	sharedv1.RegisterStorageServiceHTTPServer(needAuthRoute, w.sharedSvc)
+
+	// Every management service requires its permission; a signed token alone is
+	// not enough.
+	dashv1.RegisterAdminServiceHTTPServer(needAuthRoute.Group("/", w.withPermission(dash.PermissionAdmins)), w.service)
+	dashv1.RegisterSystemServiceHTTPServer(needAuthRoute.Group("/", w.withPermission(dash.PermissionSystem)), w.service)
+	dashv1.RegisterKeyValueStoreServiceHTTPServer(needAuthRoute.Group("/", w.withPermission(dash.PermissionKeyValues)), w.service)
 
 	return w.engine.Start()
 }
@@ -133,9 +149,9 @@ func (w *Web) withPermission(resource string) httpx.Middleware {
 }
 
 func initDefaultRolesACL(acl *acl.ACL) {
-	// Each permission has a role of the same name; the role "all" has them all.
-	for _, permission := range dash.Permissions() {
-		acl.Allow(dash.PermissionAll, permission)
-		acl.Allow(permission, permission)
+	for _, role := range dash.Roles() {
+		for _, permission := range role.Permissions {
+			acl.Allow(role.Name, permission)
+		}
 	}
 }

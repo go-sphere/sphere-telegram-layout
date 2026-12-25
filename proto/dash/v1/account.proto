@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package dash.v1;
+
+import "buf/validate/validate.proto";
+import "entpb/entpb.proto";
+import "google/api/annotations.proto";
+import "sphere/errors/errors.proto";
+
+// AccountService is what every logged-in admin may do with their own account.
+// It needs no permission.
+service AccountService {
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
+    option (google.api.http) = {get: "/api/account/detail"};
+  }
+  rpc UpdateAccount(UpdateAccountRequest) returns (UpdateAccountResponse) {
+    option (google.api.http) = {
+      post: "/api/account/update"
+      body: "*"
+    };
+  }
+  // ChangePassword ends all sessions of the caller and answers with a new one,
+  // so the caller stays logged in and every other device has to log in again.
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse) {
+    option (google.api.http) = {
+      post: "/api/account/password"
+      body: "*"
+    };
+  }
+}
+
+message GetAccountRequest {}
+
+message GetAccountResponse {
+  entpb.Admin admin = 1;
+}
+
+// UpdateAccountRequest replaces both fields.
+message UpdateAccountRequest {
+  string nickname = 1;
+  string avatar = 2;
+}
+
+message UpdateAccountResponse {
+  entpb.Admin admin = 1;
+}
+
+message ChangePasswordRequest {
+  string old_password = 1 [(buf.validate.field).required = true];
+  string new_password = 2 [
+    (buf.validate.field).string.min_bytes = 8,
+    (buf.validate.field).string.max_bytes = 72
+  ];
+}
+
+// ChangePasswordResponse has the same fields as LoginWithPasswordResponse.
+message ChangePasswordResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_at = 3;
+  repeated string permissions = 4;
+}
+
+enum AccountError {
+  option (sphere.errors.default_status) = 500;
+
+  ACCOUNT_ERROR_UNSPECIFIED = 0;
+  // Not 401, which would tell the client to refresh its token.
+  ACCOUNT_ERROR_WRONG_PASSWORD = 1000 [(sphere.errors.options) = {
+    status: 400
+    reason: "WRONG_PASSWORD"
+    message: "the current password is wrong"
+  }];
+}

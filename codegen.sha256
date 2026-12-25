@@ -1,6 +1,9 @@
 # module github.com/go-sphere/sphere-telegram-layout
 d96f8e903a83f376f8b3300c0990e536fc5596678aad7585ba1fb806c64b979d  api/bot/v1/menu.bot.pb.go
 c8251e4eb2dfab3d174c830d9c78207944a839b66fd6bfec900fe9e2637b1c75  api/bot/v1/menu.pb.go
+2c0e3ff403cb77e168b208a064bc6bc5fd4baf7e914895afe0dc9301f4e1b678  api/dash/v1/account.errors.pb.go
+a97fefc3fdb4ad7fe91e72ca31f66c749a5fd6a5f68f3ad11c3dc1f455979e6b  api/dash/v1/account.pb.go
+75c5bd7327a6532586ab2bd62efc40222fc024688aaf906fff3fd427e8283c7c  api/dash/v1/account.sphere.pb.go
 ab56929f05c14f9bd2738eff84b45d6a81e4423a0d5d82f951e78694fe6d907d  api/dash/v1/admin.errors.pb.go
 7b24781c2aa85f1248fed2f2f9e7421c63dfa2357593d8498d323607c3aeef92  api/dash/v1/admin.pb.go
 4ba561e99715f91b714023308c457645477ed3091f43b1e91e8741e2dc9cbd9d  api/dash/v1/admin.sphere.pb.go

@@ -145,15 +145,12 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/cache/reset", map[string]any{}, bearer); status != http.StatusForbidden {
 			t.Errorf("POST /api/cache/reset status = %d, want %d, body=%s", status, http.StatusForbidden, body)
 		}
-		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/upload/token", map[string]any{"filename": "test.txt"}, bearer); status != http.StatusForbidden {
-			t.Errorf("POST /api/upload/token status = %d, want %d, body=%s", status, http.StatusForbidden, body)
+		// Uploads need no permission: every admin may change their own avatar.
+		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/upload/token", map[string]any{"filename": "test.txt"}, bearer); status != http.StatusOK {
+			t.Errorf("POST /api/upload/token status = %d, want %d, body=%s", status, http.StatusOK, body)
 		}
-		// TestService stays on needAuthRoute while StorageService requires PermissionAdmin.
 		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/test/body_path_test", map[string]any{"field_test1": "ok"}, bearer); status != http.StatusOK {
 			t.Errorf("POST /api/test/body_path_test status = %d, want %d, body=%s", status, http.StatusOK, body)
-		}
-		if status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/upload/token", map[string]any{"filename": "test.txt"}, map[string]string{"Authorization": "Bearer " + root.AccessToken}); status != http.StatusOK {
-			t.Errorf("root POST /api/upload/token status = %d, want %d, body=%s", status, http.StatusOK, body)
 		}
 	})
 
@@ -185,13 +182,13 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 			return created.Data.Admin.ID
 		}
 
-		editorID := createAdmin("editor", "Editor#123", []string{servicedash.PermissionAdmin})
+		editorID := createAdmin("editor", "Editor#123", []string{servicedash.RoleAdmin})
 		otherID := createAdmin("other", "Other#123", []string{})
 
 		editor := loginTokens(t, baseURL, "editor", "Editor#123")
 		editorBearer := map[string]string{"Authorization": "Bearer " + editor.AccessToken}
 
-		for _, attemptedRoles := range [][]string{{servicedash.PermissionAll}, {}} {
+		for _, attemptedRoles := range [][]string{{servicedash.RoleAll}, {}} {
 			status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/admin/update", map[string]any{
 				"admin": map[string]any{
 					"id":       editorID,
@@ -217,8 +214,8 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 			if updated.Data.Admin.Nickname != "Updated Editor" {
 				t.Fatalf("self update nickname = %q, want %q", updated.Data.Admin.Nickname, "Updated Editor")
 			}
-			if !slices.Equal(updated.Data.Admin.Roles, []string{servicedash.PermissionAdmin}) {
-				t.Fatalf("self update changed roles to %v (attempted %v), want [%s]", updated.Data.Admin.Roles, attemptedRoles, servicedash.PermissionAdmin)
+			if !slices.Equal(updated.Data.Admin.Roles, []string{servicedash.RoleAdmin}) {
+				t.Fatalf("self update changed roles to %v (attempted %v), want [%s]", updated.Data.Admin.Roles, attemptedRoles, servicedash.RoleAdmin)
 			}
 		}
 
@@ -231,7 +228,7 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 			"admin": map[string]any{
 				"id":       otherID,
 				"username": "other",
-				"roles":    []string{servicedash.PermissionAdmin},
+				"roles":    []string{servicedash.RoleAdmin},
 			},
 		}, rootBearer)
 		if status != http.StatusOK {
@@ -247,11 +244,11 @@ func TestWebAuthAndAdminEndpoints(t *testing.T) {
 		if err := json.Unmarshal([]byte(body), &updatedOther); err != nil {
 			t.Fatalf("parse update other response: %v, body=%s", err, body)
 		}
-		if !slices.Equal(updatedOther.Data.Admin.Roles, []string{servicedash.PermissionAdmin}) {
-			t.Fatalf("other admin roles = %v, want [%s]", updatedOther.Data.Admin.Roles, servicedash.PermissionAdmin)
+		if !slices.Equal(updatedOther.Data.Admin.Roles, []string{servicedash.RoleAdmin}) {
+			t.Fatalf("other admin roles = %v, want [%s]", updatedOther.Data.Admin.Roles, servicedash.RoleAdmin)
 		}
 		otherTokens := loginTokens(t, baseURL, "other", "Other#123")
-		if want := []string{servicedash.PermissionAdmin}; !slices.Equal(otherTokens.Permissions, want) {
+		if want := servicedash.Permissions(); !slices.Equal(otherTokens.Permissions, want) {
 			t.Fatalf("promoted admin permissions = %v, want %v", otherTokens.Permissions, want)
 		}
 		if status, body := doJSONRequest(t, http.MethodGet, baseURL+"/api/admin/list", nil, map[string]string{

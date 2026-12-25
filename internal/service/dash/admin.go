@@ -148,10 +148,7 @@ func (s *Service) UpdateAdmin(ctx context.Context, req *dashv1.UpdateAdminReques
 
 func (s *Service) ListAdminRoles(ctx context.Context, request *dashv1.ListAdminRolesRequest) (*dashv1.ListAdminRolesResponse, error) {
 	return &dashv1.ListAdminRolesResponse{
-		Roles: []string{
-			PermissionAll,
-			PermissionAdmin,
-		},
+		Roles: conv.Map(Roles(), func(role Role) string { return role.Name }),
 	}, nil
 }
 

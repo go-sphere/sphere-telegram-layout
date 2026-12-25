@@ -12,10 +12,26 @@ import (
 	"github.com/go-sphere/sphere/storage"
 )
 
+// Permissions, one for each service that not every admin may use.
 const (
-	PermissionAll   = "all"
-	PermissionAdmin = "admin"
+	// PermissionAdmins covers the accounts of other admins and their roles, so
+	// whoever has it can get every other permission.
+	PermissionAdmins    = "admins"
+	PermissionSystem    = "system"
+	PermissionKeyValues = "key-values"
 )
+
+const (
+	RoleAll    = "all"
+	RoleAdmin  = "admin"
+	RoleEditor = "editor"
+)
+
+// Role is a name for the permissions it grants.
+type Role struct {
+	Name        string
+	Permissions []string
+}
 
 type TokenAuthorizer = authorizer.TokenAuthorizer[int64, jwtauth.RBACClaims[int64]]
 
@@ -53,7 +69,17 @@ func (s *Service) Init(authorizer TokenAuthorizer, authRefresher TokenAuthorizer
 // Permissions lists every permission a route can require. A new one belongs
 // here, or clients never learn that a user has it.
 func Permissions() []string {
-	return []string{PermissionAdmin}
+	return []string{PermissionAdmins, PermissionSystem, PermissionKeyValues}
+}
+
+// Roles lists the roles an admin can have. RoleAll and RoleAdmin grant
+// everything; RoleEditor is an example of one that does not.
+func Roles() []Role {
+	return []Role{
+		{Name: RoleAll, Permissions: Permissions()},
+		{Name: RoleAdmin, Permissions: Permissions()},
+		{Name: RoleEditor, Permissions: []string{PermissionKeyValues}},
+	}
 }
 
 // permissionsOf returns the permissions that any of roles grants.
