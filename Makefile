@@ -24,7 +24,7 @@ DOCKER_IMAGE    ?= ghcr.io/tbxark/$(MODULE_NAME):${DOCKER_VER}
 DOCKER_FILE     ?= cmd/app/Dockerfile
 
 # ---------- Dashboard Config ----------
-DASH_DIR        ?= ../sphere-dashboard
+DASH_DIR        ?= ../sphere-admin
 DASH_BUILD      ?= $(DASH_DIR)/apps/dash/dist
 DASH_DIST       ?= assets/dash/dashboard/dist
 

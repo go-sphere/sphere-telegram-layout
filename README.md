@@ -55,8 +55,8 @@ The template should remain usable with standard commands as well. `make` is a co
 
 ## Dashboard Frontend
 
-[sphere-dashboard](https://github.com/go-sphere/sphere-dashboard) is the frontend
-for the `dash.v1` API. Clone it beside this project as `../sphere-dashboard`, or
+[sphere-admin](https://github.com/go-sphere/sphere-admin) is the frontend
+for the `dash.v1` API. Clone it beside this project as `../sphere-admin`, or
 set `DASH_DIR`:
 
 ```shell
@@ -312,7 +312,7 @@ Template changes after the stdx migration:
   now every admin can upload files.
 - `make gen/dts` and `scripts/swagger-typescript-api-gen` are gone: a frontend
   generates its own client from `swagger/`, which `make gen/docs` writes.
-- `make build/assets` expects the layout of `sphere-dashboard` in `DASH_DIR`; see
+- `make build/assets` expects the layout of `sphere-admin` in `DASH_DIR`; see
   Dashboard Frontend. For another frontend, change that target.
 - `httpsrv.NewServer` registers sphere's standard engine middleware with
   `stack.Apply` (`server/middleware/stack`): request ID, access log, panic
