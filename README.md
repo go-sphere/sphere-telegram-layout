@@ -399,3 +399,7 @@ make run
 ```
 
 Use `make help` to inspect the exact targets available in the checked-out template.
+
+## License
+
+**sphere-telegram-layout** is released under the MIT license. [See LICENSE](LICENSE) for details.
