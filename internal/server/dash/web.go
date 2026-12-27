@@ -3,6 +3,7 @@ package dash
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/go-sphere/sphere-telegram-layout/internal/service/dash"
 	"github.com/go-sphere/sphere-telegram-layout/internal/service/shared"
 	"github.com/go-sphere/sphere/server/auth/acl"
+	"github.com/go-sphere/sphere/server/auth/authorizer"
 	"github.com/go-sphere/sphere/server/auth/jwtauth"
 	"github.com/go-sphere/sphere/server/httpz"
 	"github.com/go-sphere/sphere/server/middleware/auth"
@@ -50,13 +52,18 @@ func (w *Web) Start(ctx context.Context) error {
 	jwtRefresher := jwtauth.NewJwtAuth[jwtauth.RBACClaims[int64]](w.config.RefreshJWT)
 
 	authMiddleware := auth.NewAuthMiddleware(
-		jwtAuthorizer,
+		authorizer.ParserFunc[int64, jwtauth.RBACClaims[int64]](w.service.Authenticate),
 		auth.WithLoader(func(ctx httpx.Context) (string, error) {
 			// API clients send the Authorization header; browser requests that
 			// cannot set headers (page navigations, <img>, EventSource) fall
 			// back to the auth cookie written at login/refresh.
 			if header := strings.TrimSpace(ctx.Header(auth.AuthorizationHeader)); header != "" {
 				return header, nil
+			}
+			// All of those are GET. On other methods the cookie would let a page
+			// on another subdomain act as the admin: SameSite=Lax sends it there.
+			if ctx.Method() != http.MethodGet {
+				return "", nil
 			}
 			if cookie, err := ctx.Cookie(dash.AuthTokenCookieName); err == nil && cookie != "" {
 				return strings.TrimSpace(cookie), nil

@@ -398,6 +398,15 @@ func TestWebAuthCookie(t *testing.T) {
 		t.Fatalf("cookie-authenticated admin list status = %d, want 200, body=%s", status, body)
 	}
 
+	// A page on another subdomain can send this without a CORS preflight, and
+	// SameSite=Lax does not hold the cookie back.
+	status, _, body = doJSONRequestWithClient(t, httpClient, http.MethodPost, baseURL+"/api/admin/create", map[string]any{
+		"admin": map[string]any{"username": "forged", "password": "Forged#123", "roles": []string{servicedash.RoleAdmin}},
+	}, map[string]string{"Content-Type": "text/plain"})
+	if status != http.StatusUnauthorized {
+		t.Fatalf("POST with only the cookie: status = %d, want 401, body=%s", status, body)
+	}
+
 	// Refresh rotates the access token and must rotate the cookie with it.
 	status, _, body = doJSONRequestWithClient(t, httpClient, http.MethodPost, baseURL+"/api/auth/refresh", map[string]string{
 		"refresh_token": tokens.RefreshToken,

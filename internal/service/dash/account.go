@@ -38,8 +38,8 @@ func (s *Service) UpdateAccount(ctx context.Context, request *dashv1.UpdateAccou
 	return &dashv1.UpdateAccountResponse{Admin: s.render.Admin(administrator)}, nil
 }
 
-// ChangePassword revokes every refresh session of the caller and starts a new
-// one. Access tokens of other devices stay valid until they expire.
+// ChangePassword revokes every session of the caller and starts a new one, so
+// all other devices are logged out.
 func (s *Service) ChangePassword(ctx context.Context, request *dashv1.ChangePasswordRequest) (*dashv1.ChangePasswordResponse, error) {
 	id, err := s.GetCurrentID(ctx)
 	if err != nil {

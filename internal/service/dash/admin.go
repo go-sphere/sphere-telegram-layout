@@ -42,8 +42,7 @@ func (s *Service) CreateAdmin(ctx context.Context, request *dashv1.CreateAdminRe
 	}, nil
 }
 
-// DeleteAdmin deletes another admin and revokes their refresh sessions.
-// Already issued access tokens stay valid until they expire.
+// DeleteAdmin deletes another admin and revokes their sessions.
 func (s *Service) DeleteAdmin(ctx context.Context, request *dashv1.DeleteAdminRequest) (*dashv1.DeleteAdminResponse, error) {
 	value, err := s.GetCurrentID(ctx)
 	if err != nil {
@@ -100,7 +99,7 @@ func (s *Service) ListAdmins(ctx context.Context, request *dashv1.ListAdminsRequ
 }
 
 // UpdateAdmin updates an admin. Setting a new password also revokes all of
-// that admin's refresh sessions, so a leaked refresh token stops working.
+// that admin's sessions, so a leaked token stops working.
 func (s *Service) UpdateAdmin(ctx context.Context, req *dashv1.UpdateAdminRequest) (*dashv1.UpdateAdminResponse, error) {
 	if req.GetAdmin() == nil {
 		return nil, httpx.NewBadRequestError("admin is required")
@@ -159,7 +158,7 @@ func NormalizeUsername(username string) string {
 	return strings.ToLower(strings.TrimSpace(username))
 }
 
-// revokeAdminSessions revokes every refresh session of the admin uid.
+// revokeAdminSessions revokes every session of the admin uid.
 func revokeAdminSessions(ctx context.Context, client *ent.Client, uid int64) error {
 	return client.AdminSession.Update().
 		Where(adminsession.UIDEQ(uid), adminsession.IsRevoked(false)).

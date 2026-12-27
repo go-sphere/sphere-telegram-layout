@@ -48,6 +48,12 @@ row, and refresh rotates both. The response contract is snake_case
 and `POST /api/auth/refresh`; it is not pure-admin compatible. File upload
 and download routes are registered on the dash server under `/files`.
 
+The auth middleware parses tokens with `Service.Authenticate`, which checks the
+session row and reads the admin's roles on every request: a revoked session or a
+removed role takes effect at once. With the bare `JwtAuth` a token would work
+until it expires. The middleware reads the auth cookie for GET only, so a GET must
+not change anything.
+
 Telegram contracts live in `proto/bot`, transport codecs in
 `internal/server/bot`, and handlers in `internal/service/bot`. Bot startup must
 remain part of the application task group so generated routes are reachable.

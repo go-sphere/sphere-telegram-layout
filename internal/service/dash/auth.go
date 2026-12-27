@@ -62,6 +62,36 @@ func setAuthCookie(ctx context.Context, value string, maxAge int) {
 // the client must log in again, which 401 tells it.
 var errInvalidRefreshToken = httpx.NewUnauthorizedError("invalid refresh token")
 
+// Authenticate parses an access token and checks it against the database: it
+// ends with its session, so deleting an admin, changing a password, or logging
+// out takes effect at once. The claims carry the admin's current roles, not
+// those at the time of the login.
+func (s *Service) Authenticate(ctx context.Context, token string) (jwtauth.RBACClaims[int64], error) {
+	claims, err := s.authorizer.ParseToken(ctx, token)
+	if err != nil {
+		return claims, err
+	}
+	active, err := s.db.AdminSession.Query().
+		Where(adminsession.UIDEQ(claims.UID), adminsession.SessionKeyEQ(claims.ID), adminsession.IsRevokedEQ(false)).
+		Exist(ctx)
+	if err != nil {
+		// With a status of its own: an outage must not look like a bad token.
+		return claims, httpx.InternalServerError(err)
+	}
+	if !active {
+		return claims, dashv1.AdminSessionError_ADMIN_SESSION_ERROR_REVOKED
+	}
+	administrator, err := s.db.Admin.Get(ctx, claims.UID)
+	if ent.IsNotFound(err) {
+		return claims, dashv1.AdminSessionError_ADMIN_SESSION_ERROR_REVOKED
+	}
+	if err != nil {
+		return claims, httpx.InternalServerError(err)
+	}
+	claims.Roles = administrator.Roles
+	return claims, nil
+}
+
 type AdminToken struct {
 	Admin        *ent.Admin
 	AccessToken  string
@@ -141,13 +171,13 @@ func (s *Service) LoginWithPassword(ctx context.Context, request *dashv1.LoginWi
 }
 
 // Logout makes the browser credential actually go away: it deletes the auth
-// cookie and revokes the refresh session the request names.
+// cookie and revokes the session the request names, which also ends the access
+// token of that session.
 //
 // The cookie is HttpOnly, so the server deleting it is the only way it can be
 // deleted — a client-side "logout" that just forgets about the token leaves a
-// valid credential in the browser for the rest of its lifetime. The access
-// token is a stateless JWT and cannot be revoked early; deleting the cookie
-// (the only copy the browser holds) is what makes this endpoint meaningful.
+// valid credential in the browser for the rest of its lifetime. A client that
+// lost its refresh token names no session, and then only the cookie goes.
 //
 // Idempotent, and deliberately tolerant of a missing refresh token: an empty or
 // unparsable token is a normal input (a client that lost its token but still
