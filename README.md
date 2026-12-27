@@ -259,6 +259,11 @@ Changes in the sphere v0.1.0 sync:
 - The pinned versions are in `go.mod` and `codegen.versions`. The complete
   migration notes, including the APIs this template does not use, are at
   <https://go-sphere.github.io/docs/guides/upgrading/#v010>.
+- `httpx/stdx` is a package of the `httpx` module now. Remove
+  `github.com/go-sphere/httpx/stdx` from `go.mod` when you bump `httpx`, or the
+  build fails with `ambiguous import`. `stdx.New` returns `*stdx.Engine`: drop
+  assertions such as `engine.(http.Handler)`. A route that uses one parameter
+  name twice, a group prefix included, panics at startup.
 - Access log entries are Error for a 5xx and Info otherwise, and carry the
   handler's error as `error`. Alerts on Error-level entries no longer fire for a
   401 or 404, and do fire for a 500 a handler returned.

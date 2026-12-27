@@ -30,7 +30,7 @@ func TestCacheStatic(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.path, func(t *testing.T) {
 			rec := httptest.NewRecorder()
-			engine.(http.Handler).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
+			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tt.path, nil))
 			if rec.Code != tt.status {
 				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
 			}
