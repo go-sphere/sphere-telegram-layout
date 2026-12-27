@@ -284,6 +284,22 @@ Changes in the sphere v0.1.0 sync:
 - `jsoncompressor`, which encodes callback data, writes types with a text form
   such as `uuid.UUID` as strings. Buttons sent before the upgrade whose data
   holds such a field no longer decode.
+- A dashboard access token ends with its session: after a logout, a revoked
+  session, a password change or the deletion of the admin, the next request
+  answers 401 instead of being served for up to an hour. Roles are read from the
+  database as well, so a demotion applies at once. Each authenticated dashboard
+  request costs two queries by primary or unique key more. A refresh ends the
+  old access token too: a client must retry a 401 with the new one. Merge
+  `Authenticate` in `internal/service/dash/auth.go` and `internal/server/dash/web.go`.
+- The auth cookie authenticates GET requests only. A client that sends other
+  requests with just the cookie gets 401 and must send the `Authorization` header.
+- With `auto_migrate_drop` off, SQLite keeps removed columns and indexes also when
+  a migration has to rebuild the table; before, a renamed field lost its data.
+  A kept `NOT NULL` column without a default becomes nullable. Merge
+  `internal/pkg/database/client/client.go`.
+- String values in `config.json` can name environment variables: `"${API_JWT}"`.
+  A variable that is not set is an error at startup, and so is a `${NAME}` you
+  meant literally. Merge `internal/config/config.go`.
 
 Changes in the sphere v0.0.7 sync:
 
@@ -404,6 +420,18 @@ make run
 ```
 
 Use `make help` to inspect the exact targets available in the checked-out template.
+
+### Secrets from the Environment
+
+A string in `config.json` can name an environment variable:
+
+```json
+{ "jwt": "${API_JWT}" }
+```
+
+Only `${NAME}` is expanded, and a variable that is not set fails the startup. The
+value is inserted as it is, so a quote or a backslash in it has to be escaped
+for JSON.
 
 ## License
 
