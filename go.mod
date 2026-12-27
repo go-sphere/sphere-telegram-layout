@@ -3,6 +3,7 @@ module github.com/go-sphere/sphere-telegram-layout
 go 1.27.5
 
 require (
+	ariga.io/atlas v1.3.0
 	buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go v1.36.12-20260825204119-511051f7f437.2
 	buf.build/go/protovalidate v1.4.0
 	entgo.io/ent v0.14.6
@@ -28,7 +29,6 @@ require (
 )
 
 require (
-	ariga.io/atlas v1.3.0 // indirect
 	cel.dev/cel-go v0.32.0 // indirect
 	cel.dev/expr v0.25.3 // indirect
 	filippo.io/edwards25519 v1.2.0 // indirect
