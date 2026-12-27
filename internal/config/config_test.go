@@ -135,3 +135,18 @@ func TestNewConfigRejectsInvalidTrustedProxy(t *testing.T) {
 		t.Fatalf("NewConfig() error = %v, want a dash http trusted_proxies error", err)
 	}
 }
+
+func TestNewConfigExpandsEnvironmentVariables(t *testing.T) {
+	path := writeConfig(t, `{"dash":{"auth_jwt":"${TEST_AUTH_JWT}","refresh_jwt":"refresh-secret"}}`)
+	if _, err := NewConfig(path); err == nil || !strings.Contains(err.Error(), "TEST_AUTH_JWT") {
+		t.Fatalf("NewConfig() error = %v, want one that names the unset variable", err)
+	}
+	t.Setenv("TEST_AUTH_JWT", "from-env")
+	config, err := NewConfig(path)
+	if err != nil {
+		t.Fatalf("NewConfig() error = %v", err)
+	}
+	if got, want := config.Dash.AuthJWT, "from-env"; got != want {
+		t.Errorf("Dash.AuthJWT = %q, want %q", got, want)
+	}
+}
