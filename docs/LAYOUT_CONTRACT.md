@@ -6,7 +6,7 @@ Sphere layouts are executable examples and project starters, not application
 frameworks. They must remain easy to understand, regenerate, and update after
 a generated project accumulates business code.
 
-The standard, Bun, simple, and Telegram layouts share this contract while
+The standard, ORM, simple, and Telegram layouts share this contract while
 exposing different capabilities. Optional capabilities do not require empty
 placeholder directories.
 
