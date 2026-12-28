@@ -30,8 +30,8 @@ var (
 	}
 	testCmd = &cobra.Command{
 		Use:   "test",
-		Short: "Test config file format",
-		Long:  `Test config file format is correct.`,
+		Short: "Test config file",
+		Long:  `Load a config file as the app does and print it. Fails on a key the app would ignore.`,
 	}
 )
 
@@ -53,7 +53,7 @@ func init() {
 				return err
 			}
 			fmt.Println(string(bytes))
-			return nil
+			return config.CheckUnknownFields(*conf)
 		}
 	}
 	{

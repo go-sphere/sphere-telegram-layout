@@ -1,7 +1,9 @@
 package config
 
 import (
+	"bytes"
 	"cmp"
+	"encoding/json"
 	"fmt"
 
 	"github.com/go-sphere/confstore"
@@ -87,4 +89,17 @@ func NewConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("dash http: %w", err)
 	}
 	return config, nil
+}
+
+// CheckUnknownFields returns an error that names a key in the JSON file at path
+// which Config does not have, such as a misspelled one. NewConfig ignores such
+// keys, so that a file with keys of an older version still loads.
+func CheckUnknownFields(path string) error {
+	strict := codec.NewCodec(json.Marshal, func(data []byte, val any) error {
+		decoder := json.NewDecoder(bytes.NewReader(data))
+		decoder.DisallowUnknownFields()
+		return decoder.Decode(val)
+	})
+	_, err := confstore.Load[Config](provider.NewExpandEnv(file.New(path)), strict)
+	return err
 }

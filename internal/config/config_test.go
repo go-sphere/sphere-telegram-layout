@@ -150,3 +150,16 @@ func TestNewConfigExpandsEnvironmentVariables(t *testing.T) {
 		t.Errorf("Dash.AuthJWT = %q, want %q", got, want)
 	}
 }
+
+func TestCheckUnknownFields(t *testing.T) {
+	if err := CheckUnknownFields(writeConfig(t, `{"dash":{"auth_jwt":"auth-secret","refresh_jwt":"refresh-secret","http":{"address":":1"}}}`)); err != nil {
+		t.Fatalf("CheckUnknownFields() error = %v", err)
+	}
+	path := writeConfig(t, `{"dash":{"auth_jwt":"auth-secret","refresh_jwt":"refresh-secret","http":{"adress":":1"}}}`)
+	if err := CheckUnknownFields(path); err == nil || !strings.Contains(err.Error(), "adress") {
+		t.Fatalf("CheckUnknownFields() error = %v, want one that names the key", err)
+	}
+	if _, err := NewConfig(path); err != nil {
+		t.Fatalf("NewConfig() error = %v, want the key ignored", err)
+	}
+}
