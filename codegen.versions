@@ -9,8 +9,8 @@
 # together with a refreshed baseline (`make codegen-baseline`).
 
 # go-sphere protoc plugins (api/**)
-PROTOC_GEN_SPHERE_VERSION=v0.1.0-rc.1
-PROTOC_GEN_SPHERE_BINDING_VERSION=v0.1.0-rc.1
+PROTOC_GEN_SPHERE_VERSION=v0.1.0-rc.2
+PROTOC_GEN_SPHERE_BINDING_VERSION=v0.1.0-rc.2
 PROTOC_GEN_SPHERE_ERRORS_VERSION=v0.1.0-rc.1
 PROTOC_GEN_ROUTE_VERSION=v0.1.0-rc.1
 
