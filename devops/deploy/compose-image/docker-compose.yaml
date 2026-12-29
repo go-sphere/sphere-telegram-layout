@@ -1,0 +1,25 @@
+# deploy.sh in this directory installs this file in ~/PROJECT_NAME on the server.
+services:
+  app:
+    # "deploy.sh deploy" writes the current image to .env.
+    image: "${APP_IMAGE:?run deploy.sh deploy}"
+    command: ["--config", "/app/config.json"]
+    # config.json and var are in this directory.
+    working_dir: /app
+    volumes:
+      - .:/app
+    # The login user, so that files in var keep their owner. "deploy.sh install"
+    # writes both values to .env.
+    user: "${APP_UID:?run deploy.sh install}:${APP_GID:?run deploy.sh install}"
+    # The addresses in config.json apply as they do without Docker. Published
+    # ports would also bypass the rules of ufw.
+    network_mode: host
+    restart: always
+    stop_grace_period: 90s
+    # The application also writes and rotates var/log itself, so Docker keeps
+    # only a short console log. Its default has no limit.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

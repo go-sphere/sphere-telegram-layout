@@ -30,6 +30,7 @@
       "buf.binding.yaml",
       "buf.yaml",
       "cmd/app/Dockerfile",
+      "cmd/app/Dockerfile.prebuilt",
       "cmd/tools/**",
       "codegen.versions",
       "docs/LAYOUT_CONTRACT.md",

@@ -12,3 +12,10 @@ services:
       - ./config.json:/config/config.json
       - ./var:/app/var
     restart: always
+    # The application also writes and rotates var/log itself, so Docker keeps
+    # only a short console log. Its default has no limit.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

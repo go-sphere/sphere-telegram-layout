@@ -1,0 +1,8 @@
+# Packages a binary that is already built on the host. The build context is
+# ./build, not the repository: use `make build/docker-prebuilt`.
+FROM gcr.io/distroless/static
+ARG TARGETOS
+ARG TARGETARCH
+COPY ${TARGETOS}_${TARGETARCH}/app /main
+ENTRYPOINT ["/main"]
+CMD ["--config", "/config/config.json"]

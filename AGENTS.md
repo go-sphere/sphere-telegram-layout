@@ -24,6 +24,10 @@ protocol, including legacy-project adoption and conflict handling.
 
 ## Workflow
 
+Targets that every layout has are in `scripts/make/*.mk`, which the `Makefile`
+includes. Those files are layout-owned: put targets of the project in the
+`Makefile`, and set a variable above its include lines to replace a default.
+
 Use the Makefile as the workflow contract:
 
 - `make gen/all` regenerates Ent, Proto, Swagger, Silk (`wire_gen.go`), and mapping outputs.
