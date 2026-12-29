@@ -1,18 +1,14 @@
 [Unit]
 Description=Sphere Application
-After=network.target
 
 [Service]
 Type=simple
-ExecStart=/opt/sphere/app --config /opt/sphere/config.json
-WorkingDirectory=/opt/sphere
-# Run as an unprivileged user that owns WorkingDirectory, e.g.:
-#   sudo useradd --system --home /opt/sphere sphere && sudo chown -R sphere: /opt/sphere
-User=sphere
-Group=sphere
+# %h is the home directory of the user that runs the service.
+ExecStart=%h/sphere/app --config %h/sphere/config.json
+WorkingDirectory=%h/sphere
 Restart=always
 RestartSec=5
 LimitNOFILE=65535
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target

@@ -2,8 +2,12 @@
 
 # deploy.sh - A script to build and deploy the Sphere application.
 #
-# This script provides functions to build the binary, install the systemd service,
-# and deploy new versions of the application to a remote server.
+# This script provides functions to build the binary, install the systemd user
+# service, and deploy new versions of the application to a remote server.
+#
+# The application runs as the user that logs in over SSH, from that user's home
+# directory. sudo is needed only once per user, by "install", to enable lingering:
+# without it the service stops at logout and does not start at boot.
 
 # --- Configuration ---
 # Exit immediately if a command exits with a non-zero status.
@@ -15,7 +19,9 @@ readonly REMOTE_ARCH="${REMOTE_ARCH:-arm64}"
 readonly PROJECT_NAME="${PROJECT_NAME:-sphere}"
 
 readonly SERVICE_NAME="${PROJECT_NAME}.service"
-readonly REMOTE_DIR="/opt/${PROJECT_NAME}"
+# $HOME is expanded on the remote host.
+readonly REMOTE_DIR="\$HOME/${PROJECT_NAME}"
+readonly REMOTE_UNIT_DIR="\$HOME/.config/systemd/user"
 readonly LOCAL_BINARY_PATH="./build/linux_${REMOTE_ARCH}/app"
 readonly LOCAL_SERVICE_FILE="./devops/deploy/${SERVICE_NAME}"
 
@@ -67,7 +73,7 @@ usage() {
     printf "Usage: %s {build|install|deploy|stop|start|restart}\n" "$0"
     printf "Commands:\n"
     printf "  build    - Build the application binary and assets.\n"
-    printf "  install  - Install the systemd service on the remote host.\n"
+    printf "  install  - Install the systemd user service on the remote host.\n"
     printf "  deploy   - Build and deploy a new version of the application.\n"
     printf "  stop     - Stop the application service on the remote host.\n"
     printf "  start    - Start the application service on the remote host.\n"
@@ -126,9 +132,9 @@ build_app() {
     log_success "Build completed successfully."
 }
 
-# Install the systemd service on the remote host.
+# Install the systemd user service on the remote host.
 install_service() {
-    log_info "Installing systemd service '${SERVICE_NAME}' on ${REMOTE_HOST}..."
+    log_info "Installing systemd user service '${SERVICE_NAME}' on ${REMOTE_HOST}..."
 
     if [[ ! -f "${LOCAL_SERVICE_FILE}" ]]; then
         log_error "Service file not found at '${LOCAL_SERVICE_FILE}'."
@@ -144,21 +150,24 @@ install_service() {
     log_info "Setting up service on remote host..."
     local install_commands="
         set -euo pipefail;
-        echo 'Moving service file to /etc/systemd/system...';
-        sudo mv '${remote_tmp_service_file}' /etc/systemd/system/;
+        echo \"Moving service file to ${REMOTE_UNIT_DIR}...\";
+        mkdir -p \"${REMOTE_UNIT_DIR}\";
+        mv '${remote_tmp_service_file}' \"${REMOTE_UNIT_DIR}/\";
 
-        echo 'Creating remote directory ${REMOTE_DIR}...';
-        sudo mkdir -p '${REMOTE_DIR}';
+        echo \"Creating remote directory ${REMOTE_DIR}...\";
+        mkdir -p \"${REMOTE_DIR}\";
 
-        echo 'Creating service user ${PROJECT_NAME}...';
-        id -u '${PROJECT_NAME}' >/dev/null 2>&1 || sudo useradd --system --home '${REMOTE_DIR}' --shell /usr/sbin/nologin '${PROJECT_NAME}';
-        sudo chown -R '${PROJECT_NAME}:${PROJECT_NAME}' '${REMOTE_DIR}';
+        remote_user=\$(id -un);
+        if [ \"\$(loginctl show-user \"\$remote_user\" -p Linger --value)\" != yes ]; then
+            echo \"Enabling lingering for \$remote_user...\";
+            sudo loginctl enable-linger \"\$remote_user\";
+        fi;
 
-        echo 'Reloading systemd daemon...';
-        sudo systemctl daemon-reload;
+        echo 'Reloading systemd user manager...';
+        systemctl --user daemon-reload;
 
         echo 'Enabling service ${SERVICE_NAME}...';
-        sudo systemctl enable '${SERVICE_NAME}';
+        systemctl --user enable '${SERVICE_NAME}';
     "
     if ! run_remote "${install_commands}"; then
         log_error "Failed to install service on remote host."
@@ -193,22 +202,22 @@ deploy_app() {
     log_info "Performing deployment on remote host..."
     local deploy_commands="
         set -euo pipefail;
-        echo 'Installing binary to ${REMOTE_DIR}...';
-        sudo install -o '${PROJECT_NAME}' -g '${PROJECT_NAME}' -m 0755 '${remote_tmp_binary}' '${REMOTE_DIR}/${binary_name}';
-        sudo rm -f '${remote_tmp_binary}';
+        echo \"Installing binary to ${REMOTE_DIR}...\";
+        install -m 0755 '${remote_tmp_binary}' \"${REMOTE_DIR}/${binary_name}\";
+        rm -f '${remote_tmp_binary}';
 
         echo 'Stopping service ${SERVICE_NAME}...';
-        sudo systemctl stop '${SERVICE_NAME}';
+        systemctl --user stop '${SERVICE_NAME}';
 
         echo 'Updating symbolic link...';
-        sudo rm -f '${REMOTE_DIR}/app';
-        sudo ln -sf '${REMOTE_DIR}/${binary_name}' '${REMOTE_DIR}/app';
+        rm -f \"${REMOTE_DIR}/app\";
+        ln -sf \"${REMOTE_DIR}/${binary_name}\" \"${REMOTE_DIR}/app\";
 
         echo 'Restarting service ${SERVICE_NAME}...';
-        sudo systemctl restart '${SERVICE_NAME}';
+        systemctl --user restart '${SERVICE_NAME}';
 
         echo 'Checking service status...';
-        sudo systemctl --no-pager status '${SERVICE_NAME}';
+        systemctl --user --no-pager status '${SERVICE_NAME}';
     "
     if ! run_remote "${deploy_commands}"; then
         log_error "Deployment script failed on remote host."
@@ -220,7 +229,7 @@ deploy_app() {
 # Stop the application service on the remote host.
 stop_service() {
     log_info "Stopping service '${SERVICE_NAME}' on ${REMOTE_HOST}..."
-    if ! run_remote "sudo systemctl stop '${SERVICE_NAME}'"; then
+    if ! run_remote "systemctl --user stop '${SERVICE_NAME}'"; then
         log_error "Failed to stop the service."
     fi
     log_success "Service stopped."
@@ -229,20 +238,20 @@ stop_service() {
 # Start the application service on the remote host.
 start_service() {
     log_info "Starting service '${SERVICE_NAME}' on ${REMOTE_HOST}..."
-    if ! run_remote "sudo systemctl start '${SERVICE_NAME}'"; then
+    if ! run_remote "systemctl --user start '${SERVICE_NAME}'"; then
         log_error "Failed to start the service."
     fi
-    run_remote "sudo systemctl --no-pager status '${SERVICE_NAME}'"
+    run_remote "systemctl --user --no-pager status '${SERVICE_NAME}'"
     log_success "Service started."
 }
 
 # Restart the application service on the remote host.
 restart_service() {
     log_info "Restarting service '${SERVICE_NAME}' on ${REMOTE_HOST}..."
-    if ! run_remote "sudo systemctl restart '${SERVICE_NAME}'"; then
+    if ! run_remote "systemctl --user restart '${SERVICE_NAME}'"; then
         log_error "Failed to restart the service."
     fi
-    run_remote "sudo systemctl --no-pager status '${SERVICE_NAME}'"
+    run_remote "systemctl --user --no-pager status '${SERVICE_NAME}'"
     log_success "Service restarted."
 }
 
