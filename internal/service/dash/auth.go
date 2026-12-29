@@ -10,8 +10,8 @@ import (
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/database/ent"
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/database/ent/admin"
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/database/ent/adminsession"
+	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/password"
 	"github.com/go-sphere/sphere/server/auth/jwtauth"
-	"github.com/go-sphere/sphere/utils/secure"
 	"github.com/google/uuid"
 )
 
@@ -148,12 +148,19 @@ func (s *Service) createAdminToken(ctx context.Context, client *ent.Client, admi
 }
 
 func (s *Service) LoginWithPassword(ctx context.Context, request *dashv1.LoginWithPasswordRequest) (*dashv1.LoginWithPasswordResponse, error) {
+	release, err := password.Acquire(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	token, err := dao.WithTx[AdminToken](ctx, s.db.Client, func(ctx context.Context, client *ent.Client) (*AdminToken, error) {
 		administrator, err := client.Admin.Query().Where(admin.UsernameEQ(NormalizeUsername(request.Username))).Only(ctx)
 		if err != nil {
+			// As slow as a wrong password, so it does not tell who has an account.
+			password.Match(request.Password, "")
 			return nil, dashv1.AuthError_AUTH_ERROR_INVALID_CREDENTIALS // 隐藏错误信息
 		}
-		if !secure.IsPasswordMatch(request.Password, administrator.Password) {
+		if !password.Match(request.Password, administrator.Password) {
 			return nil, dashv1.AuthError_AUTH_ERROR_INVALID_CREDENTIALS
 		}
 		return s.createAdminToken(ctx, client, administrator)

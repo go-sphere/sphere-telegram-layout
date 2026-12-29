@@ -303,6 +303,11 @@ Changes in the sphere v0.1.0 sync:
 - String values in `config.json` can name environment variables: `"${API_JWT}"`.
   A variable that is not set is an error at startup, and so is a `${NAME}` you
   meant literally. Merge `internal/config/config.go`.
+- Password logins hash on at most half of the cores. A login that finds no free
+  slot within a second gets 503, so logins from many addresses cannot stall the
+  other endpoints. A login with an unknown name now takes as long as one with a
+  wrong password. Merge `internal/pkg/password` and
+  `internal/service/dash/auth.go`.
 
 Changes in the sphere v0.0.7 sync:
 

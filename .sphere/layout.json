@@ -42,6 +42,7 @@
       "internal/pkg/database/README.md",
       "internal/pkg/database/client/**",
       "internal/pkg/httpsrv/**",
+      "internal/pkg/password/**",
       "internal/pkg/render/.gitignore",
       "internal/pkg/render/errors.go",
       "internal/pkg/render/errors_test.go",

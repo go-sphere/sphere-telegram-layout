@@ -25,6 +25,7 @@ import (
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/database/ent"
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/database/ent/adminsession"
 	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/httpsrv"
+	"github.com/go-sphere/sphere-telegram-layout/internal/pkg/password"
 	servicedash "github.com/go-sphere/sphere-telegram-layout/internal/service/dash"
 	"github.com/go-sphere/sphere/cache/memory"
 	"github.com/go-sphere/sphere/server/auth/jwtauth"
@@ -864,6 +865,38 @@ func parseAdminCount(t *testing.T, body string) int {
 		t.Fatalf("decode admin list response: %v, body=%s", err, body)
 	}
 	return len(resp.Data.Admins)
+}
+
+// occupyPasswordSlots takes every slot of the password package until the test ends.
+func occupyPasswordSlots(t *testing.T) {
+	t.Helper()
+	for {
+		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Millisecond)
+		release, err := password.Acquire(ctx)
+		cancel()
+		if err != nil {
+			return
+		}
+		t.Cleanup(release)
+	}
+}
+
+// TestLoginIsRefusedWhenPasswordChecksAreBusy covers a known and an unknown
+// name: a difference would tell which accounts exist.
+func TestLoginIsRefusedWhenPasswordChecksAreBusy(t *testing.T) {
+	baseURL, _, cleanup := setupTestWeb(t)
+	defer cleanup()
+	occupyPasswordSlots(t)
+
+	for _, username := range []string{testAdminUsername, "nobody"} {
+		status, body := doJSONRequest(t, http.MethodPost, baseURL+"/api/auth/login", map[string]string{
+			"username": username,
+			"password": testAdminPassword,
+		}, nil)
+		if status != http.StatusServiceUnavailable {
+			t.Errorf("login %q status = %d, want 503, body=%s", username, status, body)
+		}
+	}
 }
 
 func TestWebValidationPaginationRateLimitAndExpiredSession(t *testing.T) {
