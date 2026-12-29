@@ -2,9 +2,10 @@
 BUILD_PLATFORMS ?= linux/amd64 linux/arm64
 
 DOCKER_VER      ?= $(BUILD_TAG)_$(BUILD_TIME)
-DOCKER_IMAGE    ?= ghcr.io/tbxark/$(MODULE_NAME):${DOCKER_VER}
+# To push the image, set it to a name with a registry or an account.
+DOCKER_IMAGE    ?= $(MODULE_NAME):$(DOCKER_VER)
 DOCKER_FILE     ?= cmd/app/Dockerfile
-# Architecture of build/docker-prebuilt.
+# Architecture of build/docker and build/docker-prebuilt.
 DOCKER_ARCH     ?= $(CURRENT_ARCH)
 
 .PHONY: run run/race build build/all build/docker build/docker-prebuilt build/multi-docker
@@ -27,8 +28,9 @@ build/%:
 build/all: $(addprefix build/,$(BUILD_PLATFORMS)) ## Build for all supported platforms
 
 # ---------- Build Docker ----------
-build/docker: ## Build docker image
+build/docker: ## Build docker image; everything happens in the container
 	docker build \
+		--platform=linux/$(DOCKER_ARCH) \
 		-t $(DOCKER_IMAGE) \
 		. \
 		-f $(DOCKER_FILE) \
@@ -44,7 +46,8 @@ build/docker-prebuilt: build/linux/$(DOCKER_ARCH) ## Build docker image from a b
 		--provenance=false \
 		./build
 
-build/multi-docker: ## Build multi-arch docker image
+build/multi-docker: ## Build multi-arch docker image and push it to DOCKER_IMAGE
+	$(if $(findstring /,$(DOCKER_IMAGE)),,$(error Set DOCKER_IMAGE to where the image is pushed, such as ghcr.io/ACCOUNT/$(MODULE_NAME):$(BUILD_TAG)))
 	docker buildx build \
 		--platform=linux/amd64,linux/arm64 \
 		-t $(DOCKER_IMAGE) \

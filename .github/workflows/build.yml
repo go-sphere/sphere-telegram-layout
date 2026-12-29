@@ -14,13 +14,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # codegen.versions makes the cache key differ from the one of the Codegen
+      # workflow, which ends first and would save its smaller cache for both.
       - uses: actions/setup-go@v7
+        id: go
         with:
           go-version-file: go.mod
-          cache-dependency-path: "**/go.sum"
+          cache-dependency-path: |
+            **/go.sum
+            codegen.versions
+      - name: Cache tools
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: ~/go/bin
+          key: tools-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-${{ hashFiles('codegen.versions', 'scripts/make/dev.mk') }}
       # Not `make init`: it re-records codegen.sha256, which would hide the
       # very drift the baseline check below looks for.
       - name: Install tools
+        if: steps.tools.outputs.cache-hit != 'true'
         run: make install
       - name: Generate
         run: make gen/all

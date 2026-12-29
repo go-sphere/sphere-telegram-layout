@@ -23,34 +23,8 @@ These choices are defaults, not hard framework requirements. The layout is inten
 
 ## Workflow Contract
 
-Use `make` as the primary entrypoint after project creation.
-
-```text
-Sphere build tool. Usage: make [target]
-
-  init                 Install tools, download modules, and generate initial artifacts
-  install              Install local development tools
-  gen/conf             Generate example config
-  gen/db               Generate Ent code
-  gen/proto            Generate Protobuf, handlers, binding tags, and related glue
-  gen/docs             Generate Swagger/OpenAPI documentation
-  gen/wire             Generate dependency injection code with Silk (Wire-compatible)
-  gen/all              Clean and regenerate all generated artifacts
-  run                  Run the application locally
-  run/race             Run the application with the race detector
-  lint                 Run Go, Buf, and golangci-lint checks
-  fmt                  Format Go modules, Go source, Buf files, and imports
-  build                Build a binary for the current platform
-  build/all            Build binaries for configured platforms
-  build/docker         Build a Docker image
-  build/docker-prebuilt Build a Docker image from a binary cross-compiled on the host
-  build/multi-docker   Build and push multi-arch Docker images
-  deploy               Run the project deploy script
-  clean                Remove generated code and build artifacts
-  codegen-check        Compare generated api/** with the codegen.sha256 baseline
-  codegen-baseline     Record generated api/** digests in codegen.sha256
-  codegen-verify       Regenerate api/** with pinned plugins; check idempotency and baseline
-```
+Use `make` as the primary entrypoint after project creation. `make help` lists the
+targets.
 
 The template should remain usable with standard commands as well. `make` is a convenience layer over Go, Buf, Silk, Swag, Docker, and shell scripts.
 
@@ -191,6 +165,9 @@ or synchronizing a project with a newer layout revision.
 Files not explicitly classified by the contract are project-owned. This
 default prevents a layout update from overwriting application code.
 
+What changed in the template, and what a project has to do about it, is at
+<https://go-sphere.github.io/docs/guides/template-changes/>.
+
 ## Generator Versions and Codegen Baseline
 
 `codegen.versions` pins every tool `make install` installs: the go-sphere
@@ -245,170 +222,6 @@ disables the limit.
   sets the header: a client that reaches the server directly otherwise chooses
   the ID that appears in the logs.
 
-## Upgrade Notes
-
-Makefile:
-
-- The targets that all layouts share moved to `scripts/make/*.mk`; the `Makefile`
-  includes them and keeps the targets that depend on the project. Names and
-  behavior of the targets are the same. When you merge this, keep your own targets
-  in the `Makefile`, and set changed variables above its include lines.
-
-Deployment scripts:
-
-- `devops/deploy/deploy.sh` is now `devops/deploy/systemd/deploy.sh`, beside two
-  modes that use Docker Compose; see [Deployment](#deployment). `make deploy` still
-  uses systemd.
-- `devops/mariadb` and `devops/loki` are gone. Their Compose files are in the
-  documentation: <https://go-sphere.github.io/docs/guides/compose-examples/>.
-
-Dependency injection migration:
-
-- Replaced `github.com/google/wire` with [Silk](https://github.com/wireinject/silk)
-  (a lightweight drop-in alternative to Wire): provider sets import
-  `wire "github.com/wireinject/silk"`, `codegen.versions` pins `SILK_VERSION`,
-  and `make gen/wire` runs `silk gen`. Existing `wire.go` / `wire_gen.go` files
-  and `make gen/wire` stay intact.
-
-Changes in the sphere v0.1.0 sync:
-
-- The pinned versions are in `go.mod` and `codegen.versions`. The complete
-  migration notes, including the APIs this template does not use, are at
-  <https://go-sphere.github.io/docs/guides/upgrading/#v010>.
-- `httpx/stdx` is a package of the `httpx` module now. Remove
-  `github.com/go-sphere/httpx/stdx` from `go.mod` when you bump `httpx`, or the
-  build fails with `ambiguous import`. `stdx.New` returns `*stdx.Engine`: drop
-  assertions such as `engine.(http.Handler)`. A route that uses one parameter
-  name twice, a group prefix included, panics at startup.
-- Access log entries are Error for a 5xx and Info otherwise, and carry the
-  handler's error as `error`. Alerts on Error-level entries no longer fire for a
-  401 or 404, and do fire for a 500 a handler returned.
-- Shutdown stops each task first and cancels its `Start` context afterwards. A
-  custom task whose `Stop` waits for a `Start` that only watches its context
-  would wait until the shutdown timeout: let `Stop` end `Start` itself, or return
-  without waiting. A task that fails now runs the same shutdown as a signal.
-- `local.public_base` must be an absolute http(s) URL, or a path such as `/files`
-  when pages load files from the same origin; anything else fails at startup. An upload whose body breaks off answers 400 instead of 500.
-- `POST /api/cache/reset` calls `DelAll`, which `cache/redis` now refuses with
-  `cache.ErrNotSupported` because it cleared the whole database. A project that
-  replaced the in-memory cache with Redis should wrap it in `cache/nscache`.
-- `internal/server/dash/web.go` stops the HTTP engine before it closes the file
-  server, so uploads that are still draining at shutdown can finish.
-- `internal/server/bot/bot.go`: `Stop` does nothing. Cancelling `Start`'s
-  context ends polling, and the Bot API `close` method it used to call fails for
-  ten minutes after launch.
-- `jsoncompressor`, which encodes callback data, writes types with a text form
-  such as `uuid.UUID` as strings. Buttons sent before the upgrade whose data
-  holds such a field no longer decode.
-- A dashboard access token ends with its session: after a logout, a revoked
-  session, a password change or the deletion of the admin, the next request
-  answers 401 instead of being served for up to an hour. Roles are read from the
-  database as well, so a demotion applies at once. Each authenticated dashboard
-  request costs two queries by primary or unique key more. A refresh ends the
-  old access token too: a client must retry a 401 with the new one. Merge
-  `Authenticate` in `internal/service/dash/auth.go` and `internal/server/dash/web.go`.
-- The auth cookie authenticates GET requests only. A client that sends other
-  requests with just the cookie gets 401 and must send the `Authorization` header.
-- With `auto_migrate_drop` off, SQLite keeps removed columns and indexes also when
-  a migration has to rebuild the table; before, a renamed field lost its data.
-  A kept `NOT NULL` column without a default becomes nullable then. Merge
-  `internal/pkg/database/client/client.go`.
-- To remove a required field, make it `Optional()` first and release that, then
-  remove it. Otherwise its `NOT NULL` column stays, on SQLite and on MySQL, and
-  every later insert fails.
-- String values in `config.json` can name environment variables: `"${API_JWT}"`.
-  A variable that is not set is an error at startup, and so is a `${NAME}` you
-  meant literally. Merge `internal/config/config.go`.
-- Password logins hash on at most half of the cores. A login that finds no free
-  slot within a second gets 503, so logins from many addresses cannot stall the
-  other endpoints. A login with an unknown name now takes as long as one with a
-  wrong password. Merge `internal/pkg/password` and
-  `internal/service/dash/auth.go`.
-
-Changes in the sphere v0.0.7 sync:
-
-- Pinned to `sphere` v0.0.7, `httpx` / `httpx/stdx` v0.0.6 and `errors` v0.0.3,
-  and generated `api/**` comes from protoc-gen-sphere v0.0.6, -binding v0.0.6
-  and -errors v0.0.4 (`codegen.versions`; `codegen.sha256` was refreshed).
-  protoc-gen-sphere now fails generation for the constructs it used to drop: a
-  real `oneof` in a JSON body, a `Timestamp`/`Duration`/wrapper as a
-  query/uri/header parameter, a `FORM` field on a body-less method, and nested
-  or missing `body`/`response_body` paths.
-- The process-wide error parser in `internal/pkg/render/errors.go` falls back to
-  `httpz.ParseError` instead of `httpx.ParseError`, so the storage sentinels
-  (`ErrNotFound`, `ErrDestExists`, `ErrFileNameInvalid`) render 404/400 instead
-  of 500. A project with its own parser must change the fallback the same way.
-- `cmd/app/main.go` calls `idgenerator.InitFromEnv()` after
-  `boot.InitTimezone`, so a malformed `WORKER_ID` fails at startup again
-  instead of panicking inside the first ent insert. Merge `cmd/app/main.go`.
-- The request body cap is the engine's `stdx.WithMaxBodySize` now, not a
-  wrapper around the server's handler: a request declaring a larger
-  Content-Length is refused with 413 before its route runs, in-process requests
-  are capped too, and the 413 is rendered by the error parser.
-
-Template changes after the stdx migration:
-
-- The dashboard has a permission per service: `PermissionAdmins`, `PermissionSystem` and
-  `PermissionKeyValues` replace `PermissionAdmin`, and the roles are `RoleAll`,
-  `RoleAdmin` and `RoleEditor` in `Roles`. The names `all` and `admin` in the database stay
-  valid and grant the same as before.
-- New `AccountService` under `/api/account`. It, `AdminSessionService` and
-  `StorageService` need a login but no permission: before, the last two needed `admin`, so
-  now every admin can upload files.
-- `make gen/dts` and `scripts/swagger-typescript-api-gen` are gone: a frontend
-  generates its own client from `swagger/`, which `make gen/docs` writes.
-- `make build/assets` expects the layout of `sphere-admin` in `DASH_DIR`; see
-  Dashboard Frontend. For another frontend, change that target.
-- `httpsrv.NewServer` registers sphere's standard engine middleware with
-  `stack.Apply` (`server/middleware/stack`): request ID, access log, panic
-  recovery, in that order. Every response now carries `X-Request-ID`, and
-  access and panic log entries carry `request_id`. The ID is generated per
-  request; see `trust_request_id` under HTTP Server Limits. A browser on
-  another origin reads the header only if `UseCORS` also sets
-  `cors.WithExposeHeaders`.
-- The access log no longer records the query string, which can carry tokens and
-  personal data. Remove `logger.WithoutQuery()` in `internal/pkg/httpsrv` to
-  log it again, or name the parameters to keep with `logger.WithQueryKeys`.
-- `internal/pkg/httpsrv` sets read and idle timeouts, a request body cap and
-  trusted proxies from `httpsrv.Options` (see HTTP Server Limits), and
-  `NewServer(name, addr, opts)` takes it as a third argument.
-- `POST /api/auth/refresh` answers 401 instead of 500/404 for a malformed or
-  expired refresh token, or one whose session or admin is gone, so clients can
-  send the user back to login.
-- `UploadToken` answers 400 for an empty filename instead of 500.
-- The unused `environments` config field is removed; it had no effect, and an
-  existing `config.json` that still carries it keeps loading.
-- `.dockerignore` excludes `go.work` and `go.work.sum`, so a local workspace no
-  longer breaks `docker build`.
-
-This revision is a breaking template change: generated handlers are served by
-the `stdx` (net/http) engine from `httpx` / `httpx/stdx` v0.0.5, pinned together
-with `github.com/go-sphere/sphere` v0.0.6. The Gin adapter is gone.
-
-- Generated `api/**` code and its error envelopes use the `httpz.*` types
-  instead of the former `ginx.*` names.
-- `internal/pkg/httpsrv` exports `NewServer(name, addr string) httpx.Engine`,
-  backed by `stdx` over `net/http`; access logging (through the global `log`
-  package, tagged with `name`) and panic recovery are registered on the engine,
-  as is CORS via `httpsrv.UseCORS`, so they also cover paths no route matched.
-- Dashboard authentication reads the `Authorization: Bearer` header only: login
-  and refresh return the tokens in the response body and no cookie is written,
-  so there is no browser-held credential to clear on logout.
-- The bot server keeps its own transport and its `go-sphere/telegram-bot`
-  dependency; only the HTTP servers changed engines.
-
-A project generated from an earlier revision should merge
-`internal/pkg/httpsrv/**`, `internal/server/*/web.go`, the dashboard session and
-auth seams, and the regenerated `api/**` outputs at its next layout sync, then
-run `make gen/all` and `make check`.
-
-The process timezone is now set explicitly: `cmd/app/main.go` calls
-`boot.InitTimezone(boot.DefaultTimezone)` (`Asia/Shanghai`) before startup and
-exits if the zone cannot be loaded. Newer sphere releases no longer set it from
-a package `init()`, so a project that keeps an older `main.go` runs in the host
-timezone after upgrading sphere. Merge `cmd/app/main.go` (it is `mixed`), then
-pass another IANA zone or delete the call to keep the host default.
-
 ## Deployment
 
 `make deploy` builds on this machine, uploads over SSH and starts the new version.
@@ -444,10 +257,18 @@ make deploy DEPLOY_MODE=compose-image
 To publish an image instead, there are two ways to build it:
 
 - `make build/docker` does everything in the container, code generation included.
-  It needs only Docker, and is slow.
+  It needs only Docker. The first build is slow; later ones reuse its caches.
 - `make build/docker-prebuilt` cross-compiles on this machine and copies the
   binary into the image. It uses the generated code as it is, so run
-  `make gen/all` first. `DOCKER_ARCH=amd64` selects another architecture.
+  `make gen/all` first.
+
+Both build for the architecture of this machine; `DOCKER_ARCH=amd64` selects another.
+`make build/multi-docker` builds amd64 and arm64 and pushes them to `DOCKER_IMAGE`,
+which has to name the registry:
+
+```shell
+make build/multi-docker DOCKER_IMAGE=ghcr.io/ACCOUNT/my-app:1.0.0
+```
 
 Compose files for MariaDB and for Loki with Grafana are at
 <https://go-sphere.github.io/docs/guides/compose-examples/>.
@@ -485,8 +306,6 @@ During normal development:
 make gen/all
 make run
 ```
-
-Use `make help` to inspect the exact targets available in the checked-out template.
 
 ### Secrets from the Environment
 
